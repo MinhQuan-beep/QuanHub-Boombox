@@ -1,0 +1,159 @@
+-- Quân Hub Boombox v6 (SYNC LOADING)
+-- by gmaxx74
+
+local player = game.Players.LocalPlayer
+local backpack = player:WaitForChild("Backpack")
+local RunService = game:GetService("RunService")
+
+-- ===== GUI =====
+local gui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+gui.Name = "QuanHubBoombox"
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0, 260, 0, 150)
+frame.Position = UDim2.new(0.5, -130, 0.5, -75)
+frame.BackgroundColor3 = Color3.fromRGB(20,20,20)
+frame.Visible = false
+
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1,0,0,30)
+title.Text = "Quân Hub"
+title.TextColor3 = Color3.new(1,1,1)
+title.BackgroundTransparency = 1
+title.TextScaled = true
+
+local by = Instance.new("TextLabel", frame)
+by.Size = UDim2.new(1,0,0,20)
+by.Position = UDim2.new(0,0,0,30)
+by.Text = "by gmaxx74"
+by.BackgroundTransparency = 1
+by.TextScaled = true
+
+-- 🌈 Rainbow chữ by
+RunService.RenderStepped:Connect(function()
+	local t = tick()
+	by.TextColor3 = Color3.fromHSV((t % 5)/5, 1, 1)
+end)
+
+local box = Instance.new("TextBox", frame)
+box.Size = UDim2.new(0.8,0,0,30)
+box.Position = UDim2.new(0.1,0,0.5,-15)
+box.PlaceholderText = "Nhập ID nhạc..."
+box.TextScaled = true
+box.BackgroundColor3 = Color3.fromRGB(40,40,40)
+box.TextColor3 = Color3.new(1,1,1)
+
+local play = Instance.new("TextButton", frame)
+play.Size = UDim2.new(0.5,0,0,30)
+play.Position = UDim2.new(0.25,0,0.75,-15)
+play.Text = "Phát"
+play.BackgroundColor3 = Color3.fromRGB(0,170,255)
+play.TextScaled = true
+
+-- ===== NÚT TẮT =====
+local stopBtn = Instance.new("TextButton", gui)
+stopBtn.Size = UDim2.new(0,100,0,40)
+stopBtn.Position = UDim2.new(1,-110,0.5,-20)
+stopBtn.Text = "Tắt"
+stopBtn.BackgroundColor3 = Color3.fromRGB(255,50,50)
+stopBtn.TextScaled = true
+stopBtn.Visible = false
+
+-- ===== SOUND =====
+local sound = Instance.new("Sound")
+sound.Parent = game:GetService("SoundService")
+sound.Volume = 3
+sound.Looped = true
+
+-- ===== TOOL =====
+local function giveTool()
+	local tool = Instance.new("Tool")
+	tool.Name = "Âm thanh"
+	tool.RequiresHandle = false
+
+	if not player.StarterGear:FindFirstChild("Âm thanh") then
+		tool:Clone().Parent = player.StarterGear
+	end
+
+	if not backpack:FindFirstChild("Âm thanh") then
+		local t = tool:Clone()
+		t.Parent = backpack
+
+		t.Equipped:Connect(function()
+			frame.Visible = true
+		end)
+
+		t.Unequipped:Connect(function()
+			frame.Visible = false
+		end)
+	end
+end
+
+giveTool()
+
+player.CharacterAdded:Connect(function()
+	task.wait(0.5)
+	giveTool()
+
+	-- 💀 chết → tắt nhạc
+	sound:Stop()
+	stopBtn.Visible = false
+end)
+
+-- ===== LOADING ANIMATION =====
+local function loadingAndPlay(id)
+	for i = 1,100 do
+		box.Text = i .. "%"
+
+		-- rainbow
+		box.TextColor3 = Color3.fromHSV(i/100,1,1)
+
+		task.wait(0.02)
+	end
+
+	-- reset textbox
+	box.Text = ""
+
+	-- 🎧 phát sau khi load xong
+	sound.SoundId = "rbxassetid://" .. id
+	sound:Play()
+
+	stopBtn.Visible = true
+end
+
+-- ===== PLAY =====
+play.MouseButton1Click:Connect(function()
+	local id = box.Text
+
+	if id ~= "" and tonumber(id) then
+		-- test load trước (check ID sống)
+		local testSound = Instance.new("Sound")
+		testSound.SoundId = "rbxassetid://" .. id
+		testSound.Parent = workspace
+
+		local loaded = false
+
+		local conn
+		conn = testSound.Loaded:Connect(function()
+			loaded = true
+			conn:Disconnect()
+		end)
+
+		testSound:Play()
+
+		task.wait(2)
+		testSound:Destroy()
+
+		if loaded then
+			loadingAndPlay(id)
+		else
+			stopBtn.Visible = false
+		end
+	end
+end)
+
+-- ===== STOP =====
+stopBtn.MouseButton1Click:Connect(function()
+	sound:Stop()
+	stopBtn.Visible = false
+end)
